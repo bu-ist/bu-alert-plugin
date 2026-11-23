@@ -12,6 +12,7 @@
 require_once 'src/bu-alert-endpoint.php';
 require_once 'src/everbridge-api.php';
 require_once 'src/bu-alert-main.php';
+require_once 'src/relay.php';
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once dirname( __FILE__ ) . '/src/alert-wp-cli.php';

@@ -180,6 +180,54 @@ function expire_everbridge_alerts() {
 \WP_CLI::add_command( 'alert expire', __NAMESPACE__ . '\expire_everbridge_alerts' );
 
 /**
+ * Reconciles this spoke with the hub's current state
+ *
+ * Reads the hub's signed state, checks it, and makes this spoke's stored alerts match. Logs one line
+ * for monitoring: bu-alert-sync status=in_sync|corrected|superseded|hub_unreachable|rejected. Exits 1
+ * when the hub can't be reached or its state is rejected, and keeps the alerts this spoke has.
+ *
+ * @since 3.1.0
+ *
+ * @return void
+ */
+function sync_state() {
+	if ( 'spoke' !== relay_role() || ! defined( 'BU_ALERT_HUB_STATE_URL' ) ) {
+		\WP_CLI::error( 'Not a spoke: set BU_ALERT_HUB_PUBLIC_KEY and BU_ALERT_HUB_STATE_URL.' );
+	}
+
+	// The query string keeps any cache between here and the hub from answering.
+	$response = wp_remote_get(
+		add_query_arg( 'bu_alert_sync', uniqid(), \BU_ALERT_HUB_STATE_URL ),
+		array( 'timeout' => SYNC_TIMEOUT )
+	);
+	$code     = wp_remote_retrieve_response_code( $response );
+
+	if ( is_wp_error( $response ) || 200 !== (int) $code ) {
+		$reason = is_wp_error( $response ) ? $response->get_error_code() . ' detail="' . $response->get_error_message() . '"' : "http_{$code}";
+		\WP_CLI::log( "bu-alert-sync status=hub_unreachable reason={$reason}" );
+		\WP_CLI::halt( 1 );
+	}
+
+	$state = verify_envelope( json_decode( wp_remote_retrieve_body( $response ), true ) );
+
+	// A newer push arrived while this was in flight, so this spoke is already current.
+	if ( is_wp_error( $state ) && 'bu_alert_out_of_order' === $state->get_error_code() ) {
+		\WP_CLI::log( 'bu-alert-sync status=superseded reason=bu_alert_out_of_order' );
+		return;
+	}
+
+	if ( is_wp_error( $state ) ) {
+		\WP_CLI::log( 'bu-alert-sync status=rejected reason=' . $state->get_error_code() . ' detail="' . $state->get_error_message() . '"' );
+		\WP_CLI::halt( 1 );
+	}
+
+	$changes = apply_state( $state );
+	\WP_CLI::log( 'bu-alert-sync status=' . ( $changes ? 'corrected' : 'in_sync' ) . " changes={$changes}" );
+}
+
+\WP_CLI::add_command( 'alert sync', __NAMESPACE__ . '\sync_state' );
+
+/**
  * Gets only the incidents that have expired
  *
  * @param array $open_alert_options Array of the current open alert site options.
