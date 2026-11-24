@@ -228,6 +228,37 @@ function sync_state() {
 \WP_CLI::add_command( 'alert sync', __NAMESPACE__ . '\sync_state' );
 
 /**
+ * Pushes the hub's current state to every spoke now, and prints each answer
+ *
+ * The check that a push arrives, and an operator's view of the spokes. Exits 1 if any spoke failed.
+ *
+ * @since 3.1.0
+ *
+ * @return void
+ */
+function push_spokes() {
+	if ( 'hub' !== relay_role() ) {
+		\WP_CLI::error( 'Not the hub: set BU_ALERT_HUB_SECRET_KEY.' );
+	}
+
+	$lines = push_state();
+	if ( ! $lines ) {
+		\WP_CLI::error( 'No spokes: set BU_ALERT_SPOKES.' );
+	}
+
+	foreach ( $lines as $line ) {
+		\WP_CLI::log( $line );
+	}
+
+	// Exits 1 if any spoke failed, found by the text of its line. Rewording the line must keep " status=failed ".
+	if ( preg_grep( '/ status=failed /', $lines ) ) {
+		\WP_CLI::halt( 1 );
+	}
+}
+
+\WP_CLI::add_command( 'alert spokes', __NAMESPACE__ . '\push_spokes' );
+
+/**
  * Gets only the incidents that have expired
  *
  * @param array $open_alert_options Array of the current open alert site options.

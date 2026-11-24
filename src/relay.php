@@ -46,6 +46,12 @@ const RELAY_APPLIED_OPTION = 'bu-alert-relay-applied';
 const SYNC_TIMEOUT = 10;
 
 /**
+ * Seconds the hub spends pushing to its spokes, a retry included. The spokes are called at once, so
+ * this is also the most a push adds to the request that changed an alert.
+ */
+const PUSH_TIMEOUT = 5;
+
+/**
  * Returns this install's role in hub and spoke, from its settings
  *
  * @return string 'hub' or 'spoke', or '' for neither.
@@ -103,6 +109,121 @@ function sign_state( $state ) {
 		'payload'   => $payload,
 		'signature' => base64_encode( sodium_crypto_sign_detached( $payload, base64_decode( \BU_ALERT_HUB_SECRET_KEY ) ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode, WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 	);
+}
+
+/**
+ * Queues a push to the spokes when an alert or announcement changes
+ *
+ * Hooked, on the hub, to WordPress's actions for adding, updating and deleting a network option. The
+ * plugin's own ways of starting, stopping and expiring an alert all go through them. A write that
+ * skips WordPress's option functions, such as `wp network meta` or SQL, isn't pushed, and the spokes
+ * catch up at their next sync. Adding the same callback again changes nothing, so a request that
+ * changes several alerts still pushes once, as it ends.
+ *
+ * @param string $option The network option that changed.
+ * @return void
+ */
+function queue_push( $option ) {
+	if ( in_array( $option, array( SITE_OPT_ALERT, SITE_OPT_ANNOUNCEMENT ), true ) ) {
+		add_action( 'shutdown', __NAMESPACE__ . '\log_push' );
+	}
+}
+
+/**
+ * Pushes the hub's state to its spokes, and logs each answer
+ *
+ * Runs at shutdown, after a request that changed an alert, and whoever made that request waits for it.
+ * A command such as wp alert expire ends after it. So does Everbridge's web request, because BU runs
+ * mod_php, where a response can't be finished early. PUSH_TIMEOUT caps the wait.
+ *
+ * @return void
+ */
+function log_push() {
+	foreach ( push_state() as $line ) {
+		error_log( $line ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+	}
+}
+
+/**
+ * Sends the hub's current state to every spoke at once
+ *
+ * A spoke that may answer on a second try gets one, if at least a second of PUSH_TIMEOUT is left: one
+ * that couldn't be reached, or that answered with a 5xx, such as a 502 during a deploy.
+ *
+ * @return string[] One line per spoke, for the log:
+ *                  bu-alert-push spoke=<host> status=applied|superseded|failed ... attempts=1|2.
+ */
+function push_state() {
+	$spokes = defined( 'BU_ALERT_SPOKES' ) ? array_filter( array_map( 'trim', explode( ',', (string) \BU_ALERT_SPOKES ) ) ) : array();
+	if ( ! $spokes ) {
+		return array();
+	}
+
+	// WordPress's HTTP library, called directly to reach every spoke at once. WordPress 6.2 renamed it.
+	$library  = class_exists( 'WpOrg\Requests\Requests' ) ? 'WpOrg\Requests\Requests' : 'Requests';
+	$envelope = wp_json_encode( sign_state( build_state() ) );
+	$requests = array();
+	foreach ( $spokes as $spoke ) {
+		$requests[ $spoke ] = array(
+			'url'     => "https://{$spoke}/wp-json/bu-alert/v1/relay",
+			'type'    => 'POST',
+			'headers' => array( 'Content-Type' => 'application/json' ),
+			'data'    => $envelope,
+		);
+	}
+
+	// A redirect would turn the POST into a GET, so it's reported rather than followed.
+	$options = array(
+		'follow_redirects' => false,
+		'useragent'        => 'bu-alert-hub',
+	);
+
+	$deadline  = microtime( true ) + PUSH_TIMEOUT;
+	$responses = $library::request_multiple( $requests, array( 'timeout' => PUSH_TIMEOUT ) + $options );
+
+	$retryable = array_filter(
+		$responses,
+		function ( $response ) {
+			return $response instanceof \Exception || $response->status_code >= 500;
+		}
+	);
+	$time_left = $deadline - microtime( true );
+	$retried   = $time_left >= 1 ? $retryable : array();
+	if ( $retried ) {
+		$responses = array_replace( $responses, $library::request_multiple( array_intersect_key( $requests, $retried ), array( 'timeout' => $time_left ) + $options ) );
+	}
+
+	$lines = array();
+	foreach ( $responses as $spoke => $response ) {
+		$lines[] = "bu-alert-push spoke={$spoke} " . push_outcome( $response ) . ' attempts=' . ( isset( $retried[ $spoke ] ) ? 2 : 1 );
+	}
+
+	return $lines;
+}
+
+/**
+ * Describes a spoke's answer to a push, for the log
+ *
+ * @param mixed $response A response from WordPress's HTTP library, or the exception it gave instead.
+ * @return string status=applied, superseded or failed, with the details.
+ */
+function push_outcome( $response ) {
+	if ( $response instanceof \Exception ) {
+		return 'status=failed reason=no_response detail="' . $response->getMessage() . '"';
+	}
+
+	$body = json_decode( $response->body, true );
+	if ( 200 === $response->status_code && 'applied' === ( $body['status'] ?? null ) ) {
+		return 'status=applied changes=' . (int) ( $body['changes'] ?? 0 );
+	}
+
+	// The spoke already has a newer state.
+	if ( 409 === $response->status_code ) {
+		return 'status=superseded';
+	}
+
+	// A rejection carries the spoke's reason. Anything else, such as a login page, has only its status.
+	return "status=failed reason=http_{$response->status_code}" . ( isset( $body['code'] ) ? ' code=' . sanitize_key( $body['code'] ) : '' );
 }
 
 /**
@@ -203,4 +324,11 @@ function apply_state( $state ) {
 	}
 
 	return $changes;
+}
+
+// On the hub, a change to any network option is checked, and a change to an alert queues a push.
+if ( 'hub' === relay_role() ) {
+	add_action( 'add_site_option', __NAMESPACE__ . '\queue_push' );
+	add_action( 'update_site_option', __NAMESPACE__ . '\queue_push' );
+	add_action( 'delete_site_option', __NAMESPACE__ . '\queue_push' );
 }

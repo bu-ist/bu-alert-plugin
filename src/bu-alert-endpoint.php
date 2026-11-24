@@ -109,8 +109,10 @@ function relay_state( $request ) {
 	$state = verify_envelope( $request->get_json_params() );
 
 	if ( is_wp_error( $state ) ) {
-		error_log( 'bu-alert-relay status=rejected reason=' . $state->get_error_code() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-		$state->add_data( array( 'status' => 'bu_alert_out_of_order' === $state->get_error_code() ? 409 : 403 ) );
+		// Older than the last state applied: this spoke is already current, as wp alert sync also reports.
+		$superseded = 'bu_alert_out_of_order' === $state->get_error_code();
+		error_log( 'bu-alert-relay status=' . ( $superseded ? 'superseded' : 'rejected' ) . ' reason=' . $state->get_error_code() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		$state->add_data( array( 'status' => $superseded ? 409 : 403 ) );
 		return $state;
 	}
 
