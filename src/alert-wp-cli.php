@@ -259,6 +259,25 @@ function push_spokes() {
 \WP_CLI::add_command( 'alert spokes', __NAMESPACE__ . '\push_spokes' );
 
 /**
+ * Prints a new key pair for a hub and its spokes
+ *
+ * The secret key goes in the hub's BU_ALERT_HUB_SECRET_KEY, and the public key in each spoke's
+ * BU_ALERT_HUB_PUBLIC_KEY. The secret key is printed, so run this where the output isn't logged.
+ *
+ * @since 3.1.0
+ *
+ * @return void
+ */
+function keygen() {
+	$keys = sodium_crypto_sign_keypair();
+
+	\WP_CLI::log( 'BU_ALERT_HUB_SECRET_KEY=' . base64_encode( sodium_crypto_sign_secretkey( $keys ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+	\WP_CLI::log( 'BU_ALERT_HUB_PUBLIC_KEY=' . base64_encode( sodium_crypto_sign_publickey( $keys ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+}
+
+\WP_CLI::add_command( 'alert keygen', __NAMESPACE__ . '\keygen' );
+
+/**
  * Gets only the incidents that have expired
  *
  * @param array $open_alert_options Array of the current open alert site options.
