@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="880" height="1088" viewBox="0 0 880 1088" role="img" aria-labelledby="title desc" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <!-- hub-and-spoke.svg and hub-and-spoke-dark.svg differ only in their colors. Change both together. -->
+  <title id="title">Hub and spoke: push and poll</title>
+  <desc id="desc">Everbridge posts alerts to the hub using a shared token. The hub checks Everbridge for closed incidents. When alerts change, the hub pushes its signed state to each spoke. Each spoke also fetches the hub's state on a schedule. In both cases the spoke verifies the hub's signature with its public key and reconciles alerts for its network domains. Arrows point from the side that opens the connection.</desc>
+  <defs>
+    <marker id="head-blue" orient="auto" markerWidth="7" markerHeight="7" refX="3" refY="3" overflow="visible"><path d="M0 0 L6 3 L0 6 Z" fill="#2563c9"/></marker>
+    <marker id="head-amber" orient="auto" markerWidth="7" markerHeight="7" refX="3" refY="3" overflow="visible"><path d="M0 0 L6 3 L0 6 Z" fill="#b45309"/></marker>
+    <symbol id="icon-key" viewBox="0 0 24 24"><g fill="none" stroke="#3d4450" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 L19 4"/><path d="M16 7 L18.5 9.5"/><path d="M13.5 9.5 L15.5 11.5"/></g></symbol>
+    <symbol id="icon-token" viewBox="0 0 24 24"><g fill="none" stroke="#3d4450" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 2.6 L21.4 11.4 a2 2 0 0 1 0 2.8 L14.2 21.4 a2 2 0 0 1 -2.8 0 L2.6 12.6 V2.6 Z"/><circle cx="7.5" cy="7.5" r="1.5"/></g></symbol>
+    <style>
+      .legend { font-size: 13px; fill: #4f5663; }
+      .ct { font-size: 15px; font-weight: 600; fill: #16191f; }
+      .cd { font-size: 14px; fill: #4f5663; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+      .mono-s { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+      .m-blue { fill: #2a4f8f; }
+      .m-amber { fill: #8a3f06; }
+      .m-grey { fill: #3d4450; }
+      .lbl { font-size: 13px; }
+      .blue { fill: #1d4f9f; }
+      .amber { fill: #8a3f06; }
+      .grey { fill: #3d4450; }
+      .lane { font-size: 15px; font-weight: 600; }
+      .badge { font-size: 11px; font-weight: 600; letter-spacing: 0.9px; fill: #fefefe; }
+      .badge-ext { font-size: 11px; font-weight: 600; letter-spacing: 0.9px; fill: #3d4450; }
+      .unit { font-size: 15px; font-weight: 600; fill: #16191f; }
+      .unit-sub { font-size: 13px; fill: #4f5663; }
+      .chip-t { font-size: 14px; font-weight: 600; fill: #16191f; }
+      .chip-v { font-size: 14px; font-weight: 400; fill: #4f5663; }
+      .chip-d { font-size: 13px; fill: #4f5663; }
+      .state-t { font-size: 15px; font-weight: 600; fill: #16191f; }
+      .push { fill: none; stroke: #2563c9; stroke-width: 4; stroke-linecap: round; }
+      .poll { fill: none; stroke: #b45309; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 10 8; }
+      .pair { fill: none; stroke: #5b6270; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 7; }
+      .chip { fill: #ffffff; stroke: #5b6270; stroke-width: 1.5; }
+      .box-ext { fill: #ffffff; stroke: #c9ced6; stroke-width: 1; }
+      .box-push { fill: #ffffff; stroke: #6f93d6; stroke-width: 1.5; }
+      .box-poll { fill: #ffffff; stroke: #d39a5c; stroke-width: 1.5; }
+      .state { fill: #eceef1; stroke: #5b6270; stroke-width: 2; }
+      .tint-push { fill: #e8f0fc; }
+      .tint-poll { fill: #fbf0e3; }
+    </style>
+  </defs>
+
+  <g id="background">
+    <rect width="880" height="1088" fill="#f7f8fa"/>
+    <rect id="lane-push" class="tint-push" x="32" y="24" width="268" height="992" rx="12"/>
+    <rect id="lane-poll" class="tint-poll" x="580" y="24" width="268" height="992" rx="12"/>
+    <text class="lane blue" x="166" y="51" text-anchor="middle">Push · on change</text>
+    <text class="lane amber" x="714" y="51" text-anchor="middle">Poll · on a schedule</text>
+  </g>
+
+  <g id="everbridge" data-role="third-party">
+    <rect x="25" y="73" width="830" height="174" rx="14" fill="none" stroke="#8b929e" stroke-width="2" stroke-dasharray="8 6"/>
+    <g id="everbridge-header">
+      <rect x="40.75" y="88.75" width="106.5" height="22.5" rx="11.25" fill="none" stroke="#3d4450" stroke-width="1.5"/>
+      <text class="badge-ext" x="94" y="104" text-anchor="middle">THIRD PARTY</text>
+      <text class="unit" x="158" y="105">Everbridge</text>
+      <text class="unit-sub" x="40" y="129">BU's emergency notification service</text>
+    </g>
+    <g id="everbridge-posting">
+      <rect class="box-ext" x="40.5" y="144.5" width="251" height="87" rx="10"/>
+      <text text-anchor="middle" x="166"><tspan class="ct" x="166" y="183">Posting</tspan><tspan class="cd" x="166" y="203">Sent when an incident starts</tspan></text>
+    </g>
+    <g id="everbridge-token" data-kind="credential">
+      <rect class="chip" x="316.75" y="160.75" width="246.5" height="54.5" rx="10"/>
+      <use xlink:href="#icon-token" x="330" y="177" width="22" height="22"/>
+      <text x="362"><tspan class="chip-t" x="362" y="184">API token</tspan><tspan class="chip-d" x="362" y="202">in the posting URL</tspan></text>
+    </g>
+    <g id="everbridge-api">
+      <rect class="box-ext" x="588.5" y="144.5" width="251" height="87" rx="10"/>
+      <text text-anchor="middle" x="714"><tspan class="ct" x="714" y="183">Incidents API</tspan><tspan class="cd" x="714" y="203">Lists open incidents</tspan></text>
+    </g>
+  </g>
+
+  <g id="hub" data-role="hub">
+    <rect x="24.75" y="320.75" width="830.5" height="358.5" rx="14" fill="#ffffff" stroke="#8b929e" stroke-width="1.5"/>
+    <rect class="tint-push" x="32" y="328" width="268" height="344" rx="10"/>
+    <rect class="tint-poll" x="580" y="328" width="268" height="344" rx="10"/>
+    <g id="hub-header">
+      <rect x="40" y="336" width="44" height="24" rx="12" fill="#1b1f27"/>
+      <text class="badge" x="62" y="352" text-anchor="middle">HUB</text>
+      <text class="unit" x="92" y="353">On-prem install</text>
+      <text class="unit-sub" x="40" y="377">www.bu.edu</text>
+    </g>
+    <g id="hub-start">
+      <rect class="box-push" x="40.75" y="392.75" width="250.5" height="86.5" rx="10"/>
+      <text text-anchor="middle" x="166"><tspan class="ct" x="166" y="421">POST /start</tspan><tspan class="cd" x="166" y="441">Takes the posting</tspan><tspan class="cd" x="166" y="461">and checks the token</tspan></text>
+    </g>
+    <g id="hub-token" data-kind="credential">
+      <rect class="chip" x="316.75" y="408.75" width="246.5" height="54.5" rx="10"/>
+      <use xlink:href="#icon-token" x="330" y="425" width="22" height="22"/>
+      <text x="362"><tspan class="chip-t" x="362" y="432">API token</tspan><tspan class="mono m-blue" x="362" y="450">BU_ALERT_API_TOKEN</tspan></text>
+    </g>
+    <g id="hub-expire">
+      <rect class="box-poll" x="588.75" y="392.75" width="250.5" height="86.5" rx="10"/>
+      <text text-anchor="middle" x="714"><tspan class="ct" x="714" y="421">wp alert expire</tspan><tspan class="cd" x="714" y="441">Ends closed alerts each minute;</tspan><tspan class="cd" x="714" y="461">the push sends the change</tspan></text>
+    </g>
+    <g id="hub-alert-state">
+      <rect class="state" x="41" y="497" width="798" height="62" rx="10"/>
+      <text class="state-t" x="440" y="523" text-anchor="middle">Alert state · the source of truth</text>
+      <text class="mono m-grey" x="440" y="543" text-anchor="middle">bu-active-alert, bu-active-announcement</text>
+    </g>
+    <g id="hub-push">
+      <rect class="box-push" x="40.75" y="576.75" width="250.5" height="86.5" rx="10"/>
+      <text text-anchor="middle" x="166"><tspan class="ct" x="166" y="605">Push</tspan><tspan class="cd" x="166" y="625">On change, send the state</tspan><tspan class="cd" x="166" y="645">to every spoke</tspan></text>
+    </g>
+    <g id="hub-secret-key" data-kind="credential">
+      <rect class="chip" x="316.75" y="592.75" width="246.5" height="54.5" rx="10"/>
+      <use xlink:href="#icon-key" x="330" y="609" width="22" height="22"/>
+      <text x="362" xml:space="preserve"><tspan class="chip-t" x="362" y="616">Secret key</tspan><tspan class="chip-v"> · signs</tspan><tspan class="mono m-blue" x="362" y="634">BU_ALERT_HUB_SECRET_KEY</tspan></text>
+    </g>
+    <g id="hub-state-endpoint">
+      <rect class="box-poll" x="588.75" y="576.75" width="250.5" height="86.5" rx="10"/>
+      <text text-anchor="middle" x="714"><tspan class="ct" x="714" y="605">GET /state</tspan><tspan class="cd" x="714" y="625">Serves the signed state</tspan><tspan class="cd" x="714" y="645">for each scheduled check</tspan></text>
+    </g>
+  </g>
+
+  <g id="spoke" data-role="spoke">
+    <rect x="40.5" y="768.5" width="831" height="255" rx="14" fill="#dbe3ef" stroke="#b8c6dc"/>
+    <rect x="32.5" y="760.5" width="831" height="255" rx="14" fill="#e6ecf4" stroke="#b8c6dc"/>
+    <rect x="24.75" y="752.75" width="830.5" height="254.5" rx="14" fill="#ffffff" stroke="#6f93d6" stroke-width="1.5"/>
+    <rect class="tint-push" x="32" y="760" width="268" height="240" rx="10"/>
+    <rect class="tint-poll" x="580" y="760" width="268" height="240" rx="10"/>
+    <g id="spoke-header">
+      <rect x="40" y="768" width="56" height="24" rx="12" fill="#2563c9"/>
+      <text class="badge" x="68" y="784" text-anchor="middle">SPOKE</text>
+      <text class="unit" x="104" y="785">Cluster install</text>
+      <text class="unit-sub" x="40" y="809">ECS, reached at its anchor</text>
+    </g>
+    <g id="spoke-relay">
+      <rect class="box-push" x="40.75" y="824.75" width="250.5" height="86.5" rx="10"/>
+      <text text-anchor="middle" x="166"><tspan class="ct" x="166" y="853">POST /relay</tspan><tspan class="cd" x="166" y="873">Verifies, then applies;</tspan><tspan class="cd" x="166" y="893">403 if rejected, 409 if superseded</tspan></text>
+    </g>
+    <g id="spoke-public-key" data-kind="credential">
+      <rect class="chip" x="316.75" y="840.75" width="246.5" height="54.5" rx="10"/>
+      <use xlink:href="#icon-key" x="330" y="857" width="22" height="22"/>
+      <text x="362" xml:space="preserve"><tspan class="chip-t" x="362" y="864">Public key</tspan><tspan class="chip-v"> · verifies</tspan><tspan class="mono m-blue" x="362" y="882">BU_ALERT_HUB_PUBLIC_KEY</tspan></text>
+    </g>
+    <g id="spoke-scheduled-check">
+      <rect class="box-poll" x="588.75" y="824.75" width="250.5" height="86.5" rx="10"/>
+      <text text-anchor="middle" x="714"><tspan class="ct" x="714" y="853">Scheduled check</tspan><tspan class="mono m-amber" x="714" y="873">wp alert sync</tspan><tspan class="cd" x="714" y="893">Fetches /state, verifies, applies</tspan></text>
+    </g>
+    <g id="spoke-alert-state">
+      <rect class="state" x="41" y="929" width="798" height="62" rx="10"/>
+      <text class="state-t" x="440" y="955" text-anchor="middle">Alert state · a copy of the hub's for this cluster's domains</text>
+      <text class="mono m-grey" x="440" y="975" text-anchor="middle">bu-active-alert, bu-active-announcement</text>
+    </g>
+  </g>
+
+  <g id="credentials">
+    <g id="pair-token"><title>Everbridge and the hub share the API token: Everbridge sends it in the posting's URL, and POST /start checks it</title>
+      <path class="pair" d="M 440 216 V 408"/>
+      <text class="lbl grey" x="452" y="288">same token</text>
+    </g>
+    <g id="pair-keys"><title>The hub's secret key and each spoke's public key are one key pair: the hub signs the state, and each spoke verifies it, whether it comes by push or by the scheduled check</title>
+      <path class="pair" d="M 440 648 V 840"/>
+      <text class="lbl grey" x="452" y="720">one key pair</text>
+    </g>
+  </g>
+
+  <g id="links">
+    <g id="link-posting"><title>Everbridge opens a connection to the hub's POST /start: the posting</title>
+      <path class="push" d="M 260 232 V 379" marker-end="url(#head-blue)"/>
+      <text class="lbl blue" x="248" y="288" text-anchor="end">posting</text>
+    </g>
+    <g id="link-expire-poll"><title>The hub's wp alert expire opens a connection to the Everbridge API each minute</title>
+      <path class="poll" d="M 620 392 V 245" marker-end="url(#head-amber)"/>
+      <text class="lbl amber" x="632" y="288">polls</text>
+    </g>
+    <g id="link-push"><title>The hub sends its signed state to POST /relay on each spoke</title>
+      <path class="push" d="M 260 664 V 811" marker-end="url(#head-blue)"/>
+      <text class="lbl blue" x="248" y="712" text-anchor="end">push</text>
+      <text class="mono-s m-blue" x="248" y="730" text-anchor="end">POST /relay</text>
+    </g>
+    <g id="link-scheduled-check"><title>Each spoke's scheduled check opens a connection to the hub's GET /state</title>
+      <path class="poll" d="M 620 824 V 677" marker-end="url(#head-amber)"/>
+      <text class="lbl amber" x="632" y="712">scheduled check</text>
+      <text class="mono-s m-amber" x="632" y="730">GET /state</text>
+    </g>
+  </g>
+
+  <g id="legend">
+    <text class="legend" x="24" y="1050">Arrows point from the side that opens the connection.</text>
+    <text class="legend" x="24" y="1068">Dotted line: matching credentials (shared token or key pair). Dashed border: a third-party service.</text>
+  </g>
+</svg>
