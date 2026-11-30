@@ -125,7 +125,7 @@ function sign_state( $state ) {
  */
 function queue_push( $option ) {
 	if ( in_array( $option, array( SITE_OPT_ALERT, SITE_OPT_ANNOUNCEMENT ), true ) ) {
-		add_action( 'shutdown', __NAMESPACE__ . '\log_push' );
+		add_action( 'shutdown', __NAMESPACE__ . '\push_and_log' );
 	}
 }
 
@@ -138,7 +138,7 @@ function queue_push( $option ) {
  *
  * @return void
  */
-function log_push() {
+function push_and_log() {
 	foreach ( push_state() as $line ) {
 		error_log( $line ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 	}
