@@ -13,11 +13,17 @@ In case of emergency, [check the wiki for command recipies to start and stop ale
 
 The wiki also contains [some additional details about the Everbridge integration.](https://github.com/bu-ist/bu-alert-plugin/wiki/Everbridge-Web-Posting-Structure)
 
+## Relaying alerts to every cluster
+
+Everbridge posts campus alerts to BU's on-prem WordPress install. Each cluster has its own database, so it doesn't see those alerts unless they're relayed. In a multi-cluster setup, the install that Everbridge posts to can act as a relay **hub**. Each participating cluster can act as a **spoke**, which receives the relayed alerts. When alerts change, the hub pushes its signed alert state to a REST API endpoint on each spoke. Each spoke also fetches the hub's state on a schedule, so it can catch up after a missed push. See [Relaying alerts to every cluster](docs/hub-and-spoke.md) for setup, logs, and the manual fallback during a hub outage.
+
 ## REST API
 
 The plugin includes a custom REST API endpoint with `start` and `stop` commands that are secured by a custom token.  This interface is designed primarily for the Everbridge incident integration, but can be used by anything that has the security token.
 
-The REST API token is defined in the environment outside the plugin (through wp-config.php) and is called `BU_ALERT_API_TOKEN`.  It is [converted from the bu-wordpress.ini file](https://github.com/bu-ist/bu-wordpress-core-additions/commit/5f9c8208a8ce9645d6cf2cc58b3d634aec4d9c39#diff-fe8d66f10b1281812b961da2fcf17de765f4b3ad79a3c32dcaddcb38820e7b28R245).
+The REST API token is defined in the environment outside the plugin (through wp-config.php) and is called `BU_ALERT_API_TOKEN`.  It is [converted from the bu-wordpress.ini file](https://github.com/bu-ist/bu-wordpress-core-additions/commit/5f9c8208a8ce9645d6cf2cc58b3d634aec4d9c39#diff-fe8d66f10b1281812b961da2fcf17de765f4b3ad79a3c32dcaddcb38820e7b28R245).  The `start` and `stop` endpoints are registered only where the token is set, so an install without it, such as a spoke, answers 404.
+
+The hub and spoke relay adds two more endpoints, described in [docs/hub-and-spoke.md](docs/hub-and-spoke.md): `GET /wp-json/bu-alert/v1/state` on the hub, and `POST /wp-json/bu-alert/v1/relay` on each spoke.  The hub uses a secret key and signs what it sends, and a spoke checks the signature.
 
 ### API Start Alert
 
@@ -51,6 +57,8 @@ These manual alerts use a special [hardcoded incident_id consisting of the strin
 
 Starting alerts in this way will also trigger an r-editorial homepage rebuild, if available.
 
+On the hub, a manual alert is pushed to the spokes like any other change. On a spoke, the next push or sync removes it unless the hub has it too, so start alerts on the hub. To start one on a cluster while the hub is down, see [If the hub is down](docs/hub-and-spoke.md#if-the-hub-is-down).
+
 ### wp alert stop-all
 
 All alerts for all domains in the network can be immediately removed with the `stop-all` command, which requires no arguments.
@@ -62,6 +70,8 @@ wp alert stop-all
 Because it removes alerts from *all* domains in the multisite WP network, it does not matter which domain is targeted.  Every alert will be removed.
 
 Stopping alerts in this way will also trigger an r-editorial homepage rebuild, if available.
+
+On the hub, the removal is pushed to the spokes. On a spoke, the next push or sync restores the hub's alerts.
 
 ### wp alert list
 
@@ -94,6 +104,38 @@ This command can also be run manually and doesn't require any arguments.
 ```bash
 wp alert expire
 ```
+
+On the hub, an alert that `expire` removes is pushed to the spokes like any other change, so the spokes need no expiry task of their own.
+
+### wp alert sync
+
+On a spoke, the `sync` command reads the hub's alerts and makes the spoke's match them.
+
+```bash
+wp alert sync
+```
+
+It logs one line, such as `bu-alert-sync status=in_sync changes=0`. If the hub can't be reached or verification fails, the spoke keeps its alerts. Fetch errors and rejected states exit 1; a state superseded by a newer one exits successfully. See [What shows up in the logs](docs/hub-and-spoke.md#what-shows-up-in-the-logs).
+
+### wp alert spokes
+
+On the hub, the `spokes` command pushes the hub's alerts to every spoke now, and prints each spoke's answer.  Use it to check that a new spoke is reachable.
+
+```bash
+wp alert spokes
+```
+
+It exits 1 if any spoke failed.
+
+### wp alert keygen
+
+The `keygen` command prints a new key pair: the secret key for the hub, and the public key for its spokes.
+
+```bash
+wp alert keygen
+```
+
+The secret key is printed, so run it where the output isn't logged.  Each environment, such as TEST and PROD, gets its own pair.
 
 ## Everbridge API credentials
 

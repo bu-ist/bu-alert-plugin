@@ -29,7 +29,7 @@ function get_eb_auth_headers( $url_path ) {
 
 	return array(
 		'Accept'        => 'application/json',
-		'Authorization' => "EVBG-HMAC-SHA256 ${key_id}:${signature}",
+		'Authorization' => "EVBG-HMAC-SHA256 {$key_id}:{$signature}",
 	);
 }
 
@@ -41,7 +41,7 @@ function get_eb_auth_headers( $url_path ) {
 function get_eb_open_incidents() {
 	$url_path = '/rest/incidents/' . \EB_BU_ORG_ID;
 
-	$url_with_parameters = "${url_path}?status=Open";
+	$url_with_parameters = "{$url_path}?status=Open";
 
 	$request = wp_remote_get(
 		\EB_ENDPOINT . $url_with_parameters,
@@ -72,7 +72,7 @@ function get_eb_open_incidents() {
  * @return array Array of details from the API about the incident.
  */
 function get_eb_incident_details( $incident_id ) {
-	$url_path = '/rest/incidentNotifications/' . \EB_BU_ORG_ID . "/${incident_id}";
+	$url_path = '/rest/incidentNotifications/' . \EB_BU_ORG_ID . "/{$incident_id}";
 
 	$request = wp_remote_get(
 		\EB_ENDPOINT . $url_path,

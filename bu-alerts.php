@@ -3,7 +3,7 @@
  * Plugin Name: BU Alert
  * Description: Displays & stores BU Alert emergency messages
  * Author: Boston University (IS&T)
- * Version: 3.0.1
+ * Version: 3.1.0
  * Author URI: http://www.bu.edu/
  *
  * @package BU Alert Plugin
@@ -12,6 +12,7 @@
 require_once 'src/bu-alert-endpoint.php';
 require_once 'src/everbridge-api.php';
 require_once 'src/bu-alert-main.php';
+require_once 'src/relay.php';
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once dirname( __FILE__ ) . '/src/alert-wp-cli.php';
@@ -52,7 +53,7 @@ class BU_AlertsPlugin {
 			'bu-alert-css',
 			plugin_dir_url( __FILE__ ) . 'alert.css',
 			array(),
-			'3.0.1'
+			'3.1.0'
 		);
 
 		// Initialize state.
