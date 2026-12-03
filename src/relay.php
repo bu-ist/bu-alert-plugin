@@ -99,15 +99,24 @@ function build_state() {
  * The signature covers the payload string exactly as sent, so a spoke checks the same bytes the hub
  * signed, with no need to reproduce the JSON.
  *
+ * The key is checked first, as a spoke checks its public key. Sodium throws on a key of the wrong
+ * length, and a push signs at shutdown, inside the request that changed the alert, such as Everbridge's.
+ *
  * @param array $state A state document, from build_state().
- * @return array The envelope: the state as a JSON string, and its Ed25519 signature in base64.
+ * @return array|\WP_Error The envelope: the state as a JSON string, and its Ed25519 signature in base64.
+ *                         Or an error, if BU_ALERT_HUB_SECRET_KEY isn't a secret key.
  */
 function sign_state( $state ) {
+	$secret_key = base64_decode( (string) \BU_ALERT_HUB_SECRET_KEY, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+	if ( false === $secret_key || SODIUM_CRYPTO_SIGN_SECRETKEYBYTES !== strlen( $secret_key ) ) {
+		return new \WP_Error( 'bu_alert_bad_key', 'BU_ALERT_HUB_SECRET_KEY is not a base64 Ed25519 secret key.' );
+	}
+
 	$payload = wp_json_encode( $state );
 
 	return array(
 		'payload'   => $payload,
-		'signature' => base64_encode( sodium_crypto_sign_detached( $payload, base64_decode( \BU_ALERT_HUB_SECRET_KEY ) ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode, WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+		'signature' => base64_encode( sodium_crypto_sign_detached( $payload, $secret_key ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 	);
 }
 
@@ -152,6 +161,7 @@ function push_and_log() {
  *
  * @return string[] One line per spoke, for the log:
  *                  bu-alert-push spoke=<host> status=applied|superseded|failed ... attempts=1|2.
+ *                  attempts=0 if the state couldn't be signed, and nothing was sent.
  */
 function push_state() {
 	$spokes = defined( 'BU_ALERT_SPOKES' ) ? array_filter( array_map( 'trim', explode( ',', (string) \BU_ALERT_SPOKES ) ) ) : array();
@@ -159,9 +169,19 @@ function push_state() {
 		return array();
 	}
 
+	$envelope = sign_state( build_state() );
+	if ( is_wp_error( $envelope ) ) {
+		return array_map(
+			function ( $spoke ) use ( $envelope ) {
+				return "bu-alert-push spoke={$spoke} status=failed reason=" . $envelope->get_error_code() . ' attempts=0';
+			},
+			array_values( $spokes )
+		);
+	}
+	$envelope = wp_json_encode( $envelope );
+
 	// WordPress's HTTP library, called directly to reach every spoke at once. WordPress 6.2 renamed it.
 	$library  = class_exists( 'WpOrg\Requests\Requests' ) ? 'WpOrg\Requests\Requests' : 'Requests';
-	$envelope = wp_json_encode( sign_state( build_state() ) );
 	$requests = array();
 	foreach ( $spokes as $spoke ) {
 		$requests[ $spoke ] = array(

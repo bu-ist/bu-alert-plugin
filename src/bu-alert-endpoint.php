@@ -90,10 +90,16 @@ function stop_alert( $request ) {
 /**
  * Serves the hub's signed alert state, for spokes to reconcile against
  *
- * @return \WP_REST_Response The signed state envelope, never to be cached.
+ * @return \WP_REST_Response|\WP_Error The signed state envelope, never to be cached. Or, if the hub's
+ *                                     key is bad, the error, which the REST API sends as a 500.
  */
 function get_state() {
-	$response = new \WP_REST_Response( sign_state( build_state() ) );
+	$envelope = sign_state( build_state() );
+	if ( is_wp_error( $envelope ) ) {
+		return $envelope;
+	}
+
+	$response = new \WP_REST_Response( $envelope );
 	$response->header( 'Cache-Control', 'no-store' );
 
 	return $response;

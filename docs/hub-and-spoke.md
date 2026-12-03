@@ -195,7 +195,9 @@ What the statuses mean:
   in a while, that's harmless. If every sync logs it, something in front of the hub is caching its
   state, and a missed push isn't repaired until that copy expires.
 - **`failed`, on the hub:** a spoke didn't take the push. The `reason=` is `no_response`, with the error
-  as `detail=`, or `http_` and the status code. A rejection adds the spoke's reason as `code=`.
+  as `detail=`, or `http_` and the status code. A rejection adds the spoke's reason as `code=`. The
+  exception is `reason=bu_alert_bad_key` with `attempts=0`: the hub's own `BU_ALERT_HUB_SECRET_KEY` is
+  malformed, so nothing was sent.
 - **`hub_unreachable`:** the spoke couldn't read the hub's state. The `reason=` is WordPress's HTTP
   error, with its message as `detail=`, or `http_` and the status code.
 - **`rejected`:** the spoke refused the state. The `reason=` is one of these:
